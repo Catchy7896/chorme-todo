@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>个人待办助手</title>
+    <link rel="stylesheet" href="popup.css" /> 
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="app-header-content">
+        <div>
+          <h2>个人待办助手</h2>
+          <p>快速记录、执行与导出 Markdown 报告</p>
+        </div>
+        <button id="openPinnedWindow" class="icon-btn pin-btn" type="button" title="打开固定窗口">
+          <span class="sr-only">打开固定窗口</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9.5 3h5l.75 6h3.25a1 1 0 0 1 .94 1.34L18.5 15h-3v5.5a.5.5 0 0 1-.85.35L11 17h-3l-.94-4.66A1 1 0 0 1 8 9h3.25Z"
+              fill="currentColor"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button data-tab="todo" class="active">TodoList</button>
+      <button data-tab="workflow">流程模板</button>
+      <button data-tab="export">Markdown 导出</button>
+    </nav>
+
+    <main>
+      <section id="todo" class="tab-panel active">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>待办列表</h2>
+              <p class="subtext">打开即见，勾选即可完成</p>
+            </div>
+            <div class="card-actions">
+              <button id="toggleFilters" class="ghost" type="button" aria-expanded="false">快速筛选</button>
+              <button id="openTodoModal">新增待办</button>
+            </div>
+          </div>
+          <ul id="todoList" class="todo-list"></ul>
+          <div id="todoFiltersPanel" class="filters-panel" aria-hidden="true">
+            <h3>筛选</h3>
+            <div class="filters">
+              <label>查找<input id="todoSearch" placeholder="标题/备注" /></label>
+              <label>
+                状态
+                <select id="statusFilter">
+                  <option value="all">全部</option>
+                  <option value="pending">未完成</option>
+                  <option value="done">已完成</option>
+                </select>
+              </label>
+              <label>标签<input id="tagFilter" placeholder="标签关键词" /></label>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="workflow" class="tab-panel">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <input id="workflowTitleInput" class="title-input" value="流程节点" />
+              <p class="subtext">支持模板复制、弹窗编辑</p>
+            </div>
+            <button id="addWorkflowNode">新增节点</button>
+          </div>
+          <div id="workflowList"></div>
+        </section>
+      </section>
+
+      <section id="export" class="tab-panel">
+        <section class="card">
+          <h2>生成 Markdown</h2>
+          <button id="generateMarkdown">生成内容</button>
+          <button id="copyMarkdown">复制</button>
+          <button id="downloadMarkdown">下载 .md</button>
+          <textarea id="markdownOutput" readonly></textarea>
+        </section>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <small>数据保存在浏览器本地，可随时导出。</small>
+    </footer>
+
+    <section id="todoModal" class="modal" aria-hidden="true">
+      <div class="modal-dialog">
+        <header class="modal-header">
+          <h3 id="todoModalTitle">新增待办</h3>
+          <button class="modal-close" data-close-modal="todoModal">×</button>
+        </header>
+        <form id="todoForm">
+          <input type="hidden" name="id" />
+          <label>标题<input name="title" required /></label>
+          <label>截止时间<input type="date" name="dueDate" /></label>
+          <label>
+            优先级
+            <select name="priority">
+              <option value="high">高</option>
+              <option value="medium" selected>中</option>
+              <option value="low">低</option>
+            </select>
+          </label>
+          <label>标签（逗号分隔）<input name="tags" /></label>
+          <label>备注<textarea name="notes" placeholder="补充详情、链接或关注点"></textarea></label>
+          <div class="modal-actions">
+            <button type="button" class="ghost" data-close-modal="todoModal">取消</button>
+            <button type="submit">保存</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="workflowModal" class="modal" aria-hidden="true">
+      <div class="modal-dialog">
+        <header class="modal-header">
+          <h3 id="workflowModalTitle">节点信息</h3>
+          <button class="modal-close" data-close-modal="workflowModal">×</button>
+        </header>
+        <form id="workflowForm">
+          <input type="hidden" name="id" />
+          <label>节点名称<input name="name" required /></label>
+          <label>描述<input name="description" /></label>
+          <label>负责人<input name="owner" placeholder="例如：张三" /></label>
+          <label>计划日期<input type="date" name="plannedDate" /></label>
+          <label>
+            状态
+            <select name="status">
+              <option value="pending">未开始</option>
+              <option value="in-progress">进行中</option>
+              <option value="done">已完成</option>
+            </select>
+          </label>
+          <label>覆盖率（可选，%）<input type="number" min="0" max="100" name="coverage" /></label>
+          <label>附件/链接<input name="attachments" placeholder="URL 或路径" /></label>
+          <label>问题 / Bug<textarea name="issues"></textarea></label>
+          <label>改进项<textarea name="improvements"></textarea></label>
+          <label>备注<textarea name="notes"></textarea></label>
+          <div class="modal-actions">
+            <button type="button" class="ghost" data-close-modal="workflowModal">取消</button>
+            <button type="submit">保存</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

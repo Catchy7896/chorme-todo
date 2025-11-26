@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "个人待办助手",
+  "description": "一站式管理日常待办与测试流程模板，支持导出 Markdown 报告。",
+  "version": "1.0.0",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "个人待办助手"
+  }
+}
+
