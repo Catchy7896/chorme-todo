@@ -38,38 +38,40 @@
               <h2>待办列表</h2>
               <p class="subtext">打开即见，勾选即可完成</p>
             </div>
-            <div class="card-actions">
-              <button id="toggleFilters" class="ghost" type="button" aria-expanded="false">快速筛选</button>
+          </div>
+          <div class="filters-section">
+            <div class="filters-inline">
+              <div class="search-box">
+                <input id="todoSearch" placeholder="搜索" />
+                <button type="button" id="searchBtn" class="search-btn" title="搜索">
+                  <svg viewBox="0 0 24 24" width="14" height="14">
+                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+              <select id="statusFilter">
+                <option value="all">全部</option>
+                <option value="pending">未完成</option>
+                <option value="done">已完成</option>
+              </select>
+              <input id="tagFilter" placeholder="标签" />
               <button id="openTodoModal">新增待办</button>
             </div>
           </div>
           <ul id="todoList" class="todo-list"></ul>
-          <div id="todoFiltersPanel" class="filters-panel" aria-hidden="true">
-            <h3>筛选</h3>
-            <div class="filters">
-              <label>查找<input id="todoSearch" placeholder="标题/备注" /></label>
-              <label>
-                状态
-                <select id="statusFilter">
-                  <option value="all">全部</option>
-                  <option value="pending">未完成</option>
-                  <option value="done">已完成</option>
-                </select>
-              </label>
-              <label>标签<input id="tagFilter" placeholder="标签关键词" /></label>
-            </div>
-          </div>
         </section>
       </section>
 
       <section id="workflow" class="tab-panel">
         <section class="card">
           <div class="card-header">
-            <div>
-              <input id="workflowTitleInput" class="title-input" value="流程节点" />
-              <p class="subtext">支持模板复制、弹窗编辑</p>
+            <div class="header-content">
+              <div>
+                <input id="workflowTitleInput" class="title-input" value="流程节点" />
+                <p class="subtext">支持模板复制、弹窗编辑</p>
+              </div>
+              <button id="addWorkflowNode">新增节点</button>
             </div>
-            <button id="addWorkflowNode">新增节点</button>
           </div>
           <div id="workflowList"></div>
         </section>
@@ -87,7 +89,7 @@
     </main>
 
     <footer class="app-footer">
-      <small>数据保存在浏览器本地，可随时导出。</small>
+      <!-- <small>数据保存在浏览器本地，可随时导出。</small> -->
     </footer>
 
     <section id="todoModal" class="modal" aria-hidden="true">

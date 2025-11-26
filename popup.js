@@ -35,24 +35,75 @@ const defaultWorkflowTemplate = () => [
   createWorkflowNode({ id: "post-release", name: "8. 发布后回归/冒烟", description: "验证环境" }),
 ];
 
-const storage = chrome?.storage?.local;
+const localstorage = chrome?.storage?.local;
+const syncstorage = chrome?.storage?.sync;
 
-const storageGet = (keys) =>
+const storageGet = async (keys) => {
+  // 优先从同步存储读取，失败则从本地存储读取
+  try {
+    return new Promise((resolve) => {
+      if (!syncstorage) {
+        resolve({});
+        return;
+      }
+      syncstorage.get(keys, (result) => {
+        if (chrome.runtime.lastError) {
+          // 同步存储失败，回退到本地存储
+          localstorage.get(keys, resolve);
+        } else {
+          resolve(result || {});
+        }
+      });
+    });
+  } catch (error) {
+    return localstorageGet(keys);
+  }
+};
+
+const storageSet = async (payload) => {
+  // 同时写入同步存储和本地存储
+  const promises = [];
+  
+  if (syncstorage) {
+    promises.push(
+      new Promise((resolve) => {
+        syncstorage.set(payload, () => {
+          if (chrome.runtime.lastError) {
+            console.warn('同步存储失败:', chrome.runtime.lastError);
+          }
+          resolve();
+        });
+      })
+    );
+  }
+  
+  if (localstorage) {
+    promises.push(
+      new Promise((resolve) => {
+        localstorage.set(payload, resolve);
+      })
+    );
+  }
+  
+  await Promise.all(promises);
+};
+
+const localstorageGet = (keys) =>
   new Promise((resolve) => {
-    if (!storage) {
+    if (!localstorage) {
       resolve({});
       return;
     }
-    storage.get(keys, (result) => resolve(result || {}));
+    localstorage.get(keys, (result) => resolve(result || {}));
   });
 
-const storageSet = (payload) =>
+const localstorageSet = (payload) =>
   new Promise((resolve) => {
-    if (!storage) {
+    if (!localstorage) {
       resolve();
       return;
     }
-    storage.set(payload, () => resolve());
+    localstorage.set(payload, () => resolve());
   });
 
 let todos = [];
@@ -126,22 +177,18 @@ function bindTodoEvents() {
   const todoForm = document.getElementById("todoForm");
   const openModalBtn = document.getElementById("openTodoModal");
   const searchInput = document.getElementById("todoSearch");
+  const searchBtn = document.getElementById("searchBtn");
   const statusFilter = document.getElementById("statusFilter");
   const tagFilter = document.getElementById("tagFilter");
   const todoList = document.getElementById("todoList");
-  const toggleFiltersBtn = document.getElementById("toggleFilters");
-  const filtersPanel = document.getElementById("todoFiltersPanel");
 
   openModalBtn.addEventListener("click", () => openTodoModal());
-
-  if (toggleFiltersBtn && filtersPanel) {
-    toggleFiltersBtn.addEventListener("click", () => {
-      const willShow = !filtersPanel.classList.contains("show");
-      filtersPanel.classList.toggle("show", willShow);
-      filtersPanel.setAttribute("aria-hidden", willShow ? "false" : "true");
-      toggleFiltersBtn.setAttribute("aria-expanded", willShow ? "true" : "false");
-    });
-  }
+  
+  // 搜索按钮点击事件
+  searchBtn.addEventListener("click", () => {
+    searchInput.focus();
+    renderTodos();
+  });
 
   todoForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -173,6 +220,7 @@ function bindTodoEvents() {
     }
 
     await storageSet({ [STORAGE_KEYS.todos]: todos });
+    showSyncStatus('数据已同步');
     handleModalClose("todoModal");
     renderTodos();
   });
@@ -189,6 +237,7 @@ function bindTodoEvents() {
     const { id } = item.dataset;
     todos = todos.map((todo) => (todo.id === id ? { ...todo, completed: event.target.checked } : todo));
     await storageSet({ [STORAGE_KEYS.todos]: todos });
+    showSyncStatus('数据已同步');
     renderTodos();
   });
 
@@ -326,6 +375,7 @@ function bindWorkflowEvents() {
     if (event.target.classList.contains("remove-node")) {
       workflowNodes = workflowNodes.filter((node) => node.id !== id);
       await storageSet({ [STORAGE_KEYS.workflow]: workflowNodes });
+      showSyncStatus('数据已同步');
       renderWorkflow();
     }
   });
@@ -355,6 +405,7 @@ function bindWorkflowEvents() {
     }
 
     await storageSet({ [STORAGE_KEYS.workflow]: workflowNodes });
+    showSyncStatus('数据已同步');
     handleModalClose("workflowModal");
     renderWorkflow();
   });
@@ -472,6 +523,36 @@ function bindExportEvents() {
     anchor.click();
     URL.revokeObjectURL(url);
   });
+}
+
+function showSyncStatus(message) {
+  // 创建或更新同步状态提示
+  let statusEl = document.getElementById('syncStatus');
+  if (!statusEl) {
+    statusEl = document.createElement('div');
+    statusEl.id = 'syncStatus';
+    statusEl.style.cssText = `
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: #4CAF50;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      z-index: 10000;
+      opacity: 0;
+      transition: opacity 0.3s;
+    `;
+    document.body.appendChild(statusEl);
+  }
+  
+  statusEl.textContent = message;
+  statusEl.style.opacity = '1';
+  
+  setTimeout(() => {
+    statusEl.style.opacity = '0';
+  }, 2000);
 }
 
 function buildMarkdownReport() {
